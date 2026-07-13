@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SpeechAloud — PDF Reader with Text-to-Speech</title>
+<meta name="description" content="Open a PDF, select text, and have it read aloud with synchronized highlighting." />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<a class="skip-link" href="#pdf-viewport">Skip to document</a>
+
+<header class="app-header">
+  <div class="app-header__brand">
+    <span class="app-header__logo" aria-hidden="true">🔊</span>
+    <span class="app-header__title">SpeechAloud</span>
+  </div>
+
+  <div class="app-header__doc-controls" id="doc-controls" hidden>
+    <button type="button" id="btn-open" class="btn btn--ghost" aria-label="Open a different PDF">Open PDF</button>
+    <div class="page-nav" role="group" aria-label="Page navigation">
+      <button type="button" id="btn-prev-page" class="btn btn--icon" aria-label="Previous page">&#8592;</button>
+      <span class="page-nav__label">
+        Page <input type="number" id="page-input" class="page-nav__input" min="1" value="1" aria-label="Current page number" /> of <span id="page-count">0</span>
+      </span>
+      <button type="button" id="btn-next-page" class="btn btn--icon" aria-label="Next page">&#8594;</button>
+    </div>
+    <div class="zoom-controls" role="group" aria-label="Zoom controls">
+      <button type="button" id="btn-zoom-out" class="btn btn--icon" aria-label="Zoom out">&#8722;</button>
+      <button type="button" id="btn-zoom-fit" class="btn btn--ghost" aria-label="Fit to width">Fit</button>
+      <button type="button" id="btn-zoom-in" class="btn btn--icon" aria-label="Zoom in">&#43;</button>
+    </div>
+  </div>
+
+  <div class="app-header__actions">
+    <button type="button" id="btn-theme-toggle" class="btn btn--icon" aria-label="Toggle dark mode" aria-pressed="false">
+      <span id="theme-icon" aria-hidden="true">&#9789;</span>
+    </button>
+  </div>
+</header>
+
+<main id="pdf-viewport" class="pdf-viewport" tabindex="-1">
+  <div id="empty-state" class="empty-state">
+    <div class="empty-state__icon" aria-hidden="true">📄</div>
+    <h1>Welcome to SpeechAloud</h1>
+    <p>Open a PDF to start reading. Drag &amp; drop a file anywhere on this page, or use the button below.</p>
+    <button type="button" id="btn-open-empty" class="btn btn--primary btn--large">Open a PDF</button>
+    <p class="empty-state__note">
+      Note: scanned or image-only PDFs don't contain selectable text, so they can't be read aloud in this version (no OCR yet).
+    </p>
+  </div>
+
+  <div id="dropzone-overlay" class="dropzone-overlay" hidden aria-hidden="true">
+    <div class="dropzone-overlay__message">Drop your PDF to open it</div>
+  </div>
+
+  <div id="pdf-scroll-container" class="pdf-scroll-container" hidden>
+    <div id="pdf-pages" class="pdf-pages"></div>
+  </div>
+
+  <div id="loading-indicator" class="loading-indicator" hidden role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <span id="loading-text">Loading PDF&hellip;</span>
+  </div>
+
+  <div id="doc-message" class="doc-message" hidden role="alert"></div>
+
+  <button type="button" id="floating-read-btn" class="floating-read-btn" hidden>&#9654; Read from here</button>
+
+  <div id="resume-banner" class="resume-banner" hidden role="status">
+    <span id="resume-banner-text">Resume from where you left off?</span>
+    <button type="button" id="btn-resume-yes" class="btn btn--primary btn--small">Resume</button>
+    <button type="button" id="btn-resume-no" class="btn btn--ghost btn--small">Start over</button>
+  </div>
+</main>
+
+<footer class="control-bar" id="control-bar" aria-label="Playback controls" hidden>
+  <div class="control-bar__row control-bar__row--transport">
+    <button type="button" id="btn-skip-back" class="btn btn--icon" aria-label="Previous sentence (Left arrow)">&#9198;</button>
+    <button type="button" id="btn-play-pause" class="btn btn--icon btn--play" aria-label="Play (Space)" aria-pressed="false">
+      <span id="play-pause-icon" aria-hidden="true">&#9654;</span>
+    </button>
+    <button type="button" id="btn-stop" class="btn btn--icon" aria-label="Stop (Escape)">&#9632;</button>
+    <button type="button" id="btn-skip-fwd" class="btn btn--icon" aria-label="Next sentence (Right arrow)">&#9197;</button>
+
+    <div class="control-bar__progress" role="group" aria-label="Reading progress">
+      <progress id="progress-bar" class="progress-bar" value="0" max="1"></progress>
+      <span id="progress-label" class="progress-label">0%</span>
+    </div>
+
+    <div class="control-bar__read-buttons">
+      <button type="button" id="btn-read-page" class="btn btn--ghost btn--small">Read page</button>
+      <button type="button" id="btn-read-doc" class="btn btn--ghost btn--small">Read document</button>
+    </div>
+  </div>
+
+  <div class="control-bar__row control-bar__row--settings">
+    <div class="speed-control" role="group" aria-label="Speech speed">
+      <label for="speed-slider">Speed</label>
+      <input type="range" id="speed-slider" min="0.5" max="4" step="0.25" value="1" aria-label="Speech speed" />
+      <span id="speed-label" class="speed-control__value">1.0&times;</span>
+      <div class="speed-presets">
+        <button type="button" class="btn btn--chip" data-speed="1">1&times;</button>
+        <button type="button" class="btn btn--chip" data-speed="1.5">1.5&times;</button>
+        <button type="button" class="btn btn--chip" data-speed="2">2&times;</button>
+        <button type="button" class="btn btn--chip" data-speed="3">3&times;</button>
+        <button type="button" class="btn btn--chip" data-speed="4">4&times;</button>
+      </div>
+    </div>
+
+    <div class="voice-control">
+      <label for="voice-select">Voice</label>
+      <select id="voice-select" aria-label="Voice selection"></select>
+    </div>
+
+    <div class="volume-control">
+      <label for="volume-slider">Volume</label>
+      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume" />
+    </div>
+  </div>
+</footer>
+
+<div id="sr-announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+<input type="file" id="file-input" accept="application/pdf,.pdf" hidden />
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
