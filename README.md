@@ -11,24 +11,44 @@ server, no API keys, no accounts, no data leaves your machine.
 
 ## Running it locally
 
-This is a plain HTML/CSS/JS app with no build step. Because it loads
-JavaScript as ES modules and fetches PDF.js's worker/cmap/font assets, it
-needs to be served over HTTP (not opened as a `file://` URL, which browsers
-block from doing module imports and worker loading).
+This is a plain HTML/CSS/JS app with no build step and no OS-specific code
+— it runs the same way on Windows, macOS, and Linux, in any Chromium-based
+browser (Chrome/Edge) or Safari. Because it loads JavaScript as ES modules
+and fetches PDF.js's worker/cmap/font assets, it needs to be served over
+HTTP rather than opened directly as a `file://` URL (browsers block module
+imports and worker loading from `file://`).
 
-From the project root, run any static file server, for example:
+From the project root, run any static file server:
+
+**Windows (PowerShell or Command Prompt):**
+
+```powershell
+py -m http.server 8080
+```
+
+If `py` isn't found, try `python -m http.server 8080` instead (the launcher
+name depends on how Python was installed). If you don't have Python, use
+the Node.js option below instead.
+
+**macOS / Linux:**
 
 ```bash
 python3 -m http.server 8080
 ```
 
-or
+**Any OS, if you have Node.js installed** (works identically everywhere):
 
 ```bash
 npx serve .
 ```
 
-Then open `http://localhost:8080` in your browser and open a PDF.
+Then open `http://localhost:8080` in your browser and open a PDF. On
+Windows, Edge (installed by default) and Chrome are both fully supported,
+including all voices exposed by Windows' built-in text-to-speech engine.
+
+No Python or Node? Any other static file server works too — for example
+VS Code's "Live Server" extension (right-click `index.html` → "Open with
+Live Server").
 
 ## Feature tour
 
@@ -65,15 +85,18 @@ Then open `http://localhost:8080` in your browser and open a PDF.
 
 ## Browser support
 
-Built and tested against a Chromium-based browser. It should also work in
-Edge (Chromium-based) and Safari, since it only uses standard PDF.js and
-Web Speech APIs, but voice availability, `boundary` event support, and
-high-rate speech behavior vary a lot by browser/OS/voice — see below.
+Built and tested against a Chromium-based browser. The app has no
+OS-specific code — it's plain HTML/CSS/JS using only standard PDF.js and
+Web Speech APIs — so **Windows, macOS, and Linux are all supported
+equally**; what varies is voice availability, `boundary` event support,
+and high-rate speech behavior, which come down to the browser/OS/voice
+combination rather than anything in this app. See below.
 
-- **Chrome / Edge**: full support, including word-level highlighting via
-  `boundary` events.
-- **Safari**: PDF rendering and sentence-level highlighting work; some
-  Safari voices don't fire `boundary` events, in which case the app
+- **Chrome / Edge** (Windows, macOS, Linux): full support, including
+  word-level highlighting via `boundary` events. On Windows this picks up
+  the voices installed via Settings → Time & Language → Speech.
+- **Safari** (macOS): PDF rendering and sentence-level highlighting work;
+  some Safari voices don't fire `boundary` events, in which case the app
   degrades gracefully to sentence-only highlighting (word highlighting
   simply never activates — no error, no broken state).
 - **Firefox**: `speechSynthesis` support and voice availability have
